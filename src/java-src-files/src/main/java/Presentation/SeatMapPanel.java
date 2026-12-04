@@ -32,6 +32,8 @@ public class SeatMapPanel extends JPanel {
     private static final Color AVAILABLE_COLOR = Color.GREEN;
     private static final Color TAKEN_COLOR = Color.RED;
     private static final Color SELECTED_COLOR = Color.GRAY;
+    private static final String SELECTED_SYMBOL = "\u2713";
+    private static final String RESERVED_SYMBOL = "\u00D7";
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("MMM d, yyyy h:mm a");
 
@@ -76,8 +78,8 @@ public class SeatMapPanel extends JPanel {
         JPanel legendPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         legendPanel.setBackground(Color.WHITE);
         legendPanel.add(createLegendLabel("Available", AVAILABLE_COLOR));
-        legendPanel.add(createLegendLabel("Selected", SELECTED_COLOR));
-        legendPanel.add(createLegendLabel("Taken", TAKEN_COLOR));
+        legendPanel.add(createLegendLabel(SELECTED_SYMBOL + "Selected", SELECTED_COLOR));
+        legendPanel.add(createLegendLabel(RESERVED_SYMBOL + "Taken", TAKEN_COLOR));
  
         continueButton.setEnabled(false);
         continueButton.addActionListener(e -> dashboard.showSummary(currentShowtime, new ArrayList<>(selectedSeats)));
@@ -167,32 +169,59 @@ public class SeatMapPanel extends JPanel {
 
     private JButton createSeatButton(ShowtimeSeat seat) {
         JButton button = new JButton(String.valueOf(seat.getSeatNumber()));
-        button.setPreferredSize(new Dimension(42, 32));
+
+        button.setPreferredSize(new Dimension(46, 32));
         button.setMargin(new Insets(0, 0, 0, 0));
         button.setOpaque(true);
-        button.setFocusPainted(false);
-        button.setToolTipText("Seat " + seat.getSeatLabel());
- 
+        button.setForeground(Color.BLACK);
+        button.setFocusPainted(true);
+
+        updateSeatButton(seat, button);
+
         if (seat.isAvailable()) {
-            button.setBackground(AVAILABLE_COLOR);
             button.addActionListener(e -> toggleSeat(seat, button));
         } else {
-            button.setBackground(TAKEN_COLOR);
             button.setEnabled(false);
         }
- 
+
         return button;
+    }
+
+    private void updateSeatButton(ShowtimeSeat seat, JButton button) {
+        String seatNumber = String.valueOf(seat.getSeatNumber());
+     String status;
+
+        if (!seat.isAvailable()) {
+            button.setBackground(TAKEN_COLOR);
+            button.setText(seatNumber + " " + RESERVED_SYMBOL);
+            status = "Reserved";
+
+        } else if (selectedSeats.contains(seat)) {
+            button.setBackground(SELECTED_COLOR);
+            button.setText(seatNumber + " " + SELECTED_SYMBOL);
+            status = "Selected";
+
+        } else {
+            button.setBackground(AVAILABLE_COLOR);
+            button.setText(seatNumber);
+            status = "Available";
+        }
+
+        String description = "Seat " + seat.getSeatLabel() + ": " + status;
+
+        button.setToolTipText(description);
+        button.getAccessibleContext().setAccessibleName(description);
+        button.getAccessibleContext().setAccessibleDescription(
+            "Seat availability: " + status);
     }
 
     private void toggleSeat(ShowtimeSeat seat, JButton button) {
         if (selectedSeats.contains(seat)) {
             selectedSeats.remove(seat);
-            button.setBackground(AVAILABLE_COLOR);
         } else {
             selectedSeats.add(seat);
-            button.setBackground(SELECTED_COLOR);
         }
- 
+        updateSeatButton(seat, button);
         updateSelectionMessage();
     }
 
