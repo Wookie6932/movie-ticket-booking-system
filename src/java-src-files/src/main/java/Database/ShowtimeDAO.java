@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import Movie.Auditorium;
 import Movie.Showtime;
 
 public class ShowtimeDAO {
@@ -90,18 +91,44 @@ public class ShowtimeDAO {
         }
     }
 
-    public boolean auditoriumExists(int auditoriumID) throws SQLException {
+    public List<Auditorium> getAllAuditoriums() throws SQLException {
+ 
+        String sql = """
+                SELECT auditorium_id, name
+                FROM auditorium
+                ORDER BY name
+                """;
+ 
+        List<Auditorium> auditoriums = new ArrayList<>();
+ 
+        try (Connection connection = DatabaseConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet resultSet = statement.executeQuery()) {
+ 
+            while (resultSet.next()) {
+                auditoriums.add(new Auditorium(
+                        resultSet.getInt("auditorium_id"),
+                        resultSet.getString("name")
+                ));
+            }
+        }
+ 
+        return auditoriums;
+    }
+    
+    public boolean auditoriumExists(int auditoriumId) throws SQLException {
+ 
         String sql = """
                 SELECT COUNT(*) AS count
                 FROM auditorium
                 WHERE auditorium_id = ?
                 """;
-
+ 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setInt(1, auditoriumID);
-
+ 
+            statement.setInt(1, auditoriumId);
+ 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
                     return resultSet.getInt("count") > 0;
@@ -109,7 +136,6 @@ public class ShowtimeDAO {
                 return false;
             }
         }
-
     }
 
     public boolean auditoriumHasSeats(int auditoriumId) throws SQLException {

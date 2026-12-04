@@ -20,6 +20,10 @@ public class ShowtimeService {
     public List<Showtime> getAllShowtimes() throws SQLException {
         return showtimeDAO.getAllShowtimes();
     }
+    
+        public List<Auditorium> getAllAuditoriums() throws SQLException {
+        return showtimeDAO.getAllAuditoriums();
+    }
 
     public List<Showtime> getShowtimesByMovie(int movieId) throws SQLException {
         return showtimeDAO.getShowtimesByMovie(movieId);
@@ -28,7 +32,8 @@ public class ShowtimeService {
     public void addShowtime(int movieId, int auditoriumId, LocalDateTime startTime) throws SQLException {
         validateShowtime(movieId, auditoriumId, startTime, -1);
  
-        Showtime showtime = new Showtime(0, movieId, auditoriumId, startTime, "ACTIVE", null);
+        Showtime showtime = new Showtime(
+                0, movieId, auditoriumId, startTime, "ACTIVE", null);
  
         showtimeDAO.addShowtime(showtime);
     }
@@ -51,7 +56,8 @@ public class ShowtimeService {
  
         validateShowtime(movieId, auditoriumId, startTime, showtimeId);
  
-        Showtime showtime = new Showtime(showtimeId, movieId, auditoriumId, startTime, "ACTIVE", null);
+        Showtime showtime = new Showtime(
+                showtimeId, movieId, auditoriumId, startTime, "ACTIVE", null);
  
         showtimeDAO.updateShowtime(showtime);
     }

@@ -1,22 +1,27 @@
 package Presentation;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.text.ParseException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
+import javax.swing.JOptionPane;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerDateModel;
 
+import Movie.Auditorium;
 import Movie.Movie;
 import Movie.MovieService;
 import Movie.Showtime;
@@ -31,13 +36,10 @@ public class EditShowtimePanel extends JPanel {
     private Showtime showtimeToEdit;
 
     private JComboBox<Movie> movieComboBox;
-    private JTextField auditoriumField;
-    private JTextField startTimeField;
+    private JComboBox<Auditorium> auditoriumComboBox;
+    private JSpinner startTimeSpinner;
     private JLabel errorLabel;
     private JLabel formTitleLabel;
-
-    private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     public EditShowtimePanel(AdminDashboard adminDashboard, ShowtimeService
             showtimeService, MovieService movieService) {
@@ -70,27 +72,29 @@ public class EditShowtimePanel extends JPanel {
         add(movieComboBox, gbc);
 
         gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0;
-        add(new JLabel("Auditorium ID:"), gbc);
+        add(new JLabel("Auditorium:"), gbc);
 
         gbc.gridx = 1; gbc.weightx = 1.0;
-        auditoriumField = new JTextField(25);
-        add(auditoriumField, gbc);
+        auditoriumComboBox = new JComboBox<>();
+        add(auditoriumComboBox, gbc);
 
         gbc.gridx = 0; gbc.gridy = 3; gbc.weightx = 0;
         add(new JLabel("Start Time:"), gbc);
 
         gbc.gridx = 1; gbc.weightx = 1.0;
-        startTimeField = new JTextField(25);
-        startTimeField.setToolTipText(
-                "Format: yyyy-MM-dd HH:mm  e.g. 2026-11-01 14:30");
-        add(startTimeField, gbc);
-
+        startTimeSpinner = new JSpinner(new SpinnerDateModel());
+        startTimeSpinner.setEditor(
+                new JSpinner.DateEditor(startTimeSpinner, "MMM d, yyyy h:mm a"));
+        startTimeSpinner.setPreferredSize(new Dimension(220, 28));
+        add(startTimeSpinner, gbc);
+ 
         gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 2;
-        JLabel formatHint = new JLabel(
-                "Start time format: yyyy-MM-dd HH:mm  (e.g. 2026-11-01 14:30)");
-        formatHint.setForeground(Color.GRAY);
-        formatHint.setFont(new Font("Arial", Font.PLAIN, 11));
-        add(formatHint, gbc);
+        JLabel hintLabel = new JLabel(
+                "Click the month, day, year, hour, minute or AM/PM, "
+                + "then use the arrows to change it.");
+        hintLabel.setForeground(Color.DARK_GRAY);
+        hintLabel.setFont(new Font("Arial", Font.PLAIN, 12));
+        add(hintLabel, gbc);
 
         gbc.gridx = 0; gbc.gridy = 5; gbc.gridwidth = 2;
         errorLabel = new JLabel("");
@@ -128,67 +132,112 @@ public class EditShowtimePanel extends JPanel {
         }
     }
 
+    private void loadAuditoriums() {
+        auditoriumComboBox.removeAllItems();
+ 
+        try {
+            List<Auditorium> auditoriums = showtimeService.getAllAuditoriums();
+ 
+            for (Auditorium auditorium : auditoriums) {
+                auditoriumComboBox.addItem(auditorium);
+            }
+ 
+            if (auditoriums.isEmpty()) {
+                errorLabel.setText("No auditoriums have been set up yet.");
+            }
+ 
+        } catch (Exception e) {
+            e.printStackTrace();
+            errorLabel.setText("Could not load auditoriums.");
+        }
+    }
+ 
+    private void selectMovie(int movieId) {
+        for (int i = 0; i < movieComboBox.getItemCount(); i++) {
+            if (movieComboBox.getItemAt(i).getMovieId() == movieId) {
+                movieComboBox.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+ 
+    private void selectAuditorium(int auditoriumId) {
+        for (int i = 0; i < auditoriumComboBox.getItemCount(); i++) {
+            if (auditoriumComboBox.getItemAt(i).getAuditoriumId() == auditoriumId) {
+                auditoriumComboBox.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+ 
+    private void setStartTime(LocalDateTime time) {
+        Date date = Date.from(time.withSecond(0).withNano(0).atZone(ZoneId.systemDefault()).toInstant());
+        startTimeSpinner.setValue(date);
+    }
+ 
+    private LocalDateTime getStartTime() {
+        Date date = (Date) startTimeSpinner.getValue();
+        return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault()).withSecond(0).withNano(0);
+    }
+ 
     public void prepareForAdd() {
+        prepareForAdd(-1);
+    }
+ 
+    public void prepareForAdd(int movieId) {
         showtimeToEdit = null;
         formTitleLabel.setText("Add Showtime");
-        loadMovies();
-        auditoriumField.setText("");
-        startTimeField.setText("");
         errorLabel.setText("");
+        loadMovies();
+        loadAuditoriums();
+        selectMovie(movieId);
+        auditoriumComboBox.setEnabled(true);
+ 
+        setStartTime(LocalDateTime.now().plusDays(1).withHour(19).withMinute(0));
     }
-
+ 
     public void prepareForEdit(Showtime showtime) {
         showtimeToEdit = showtime;
         formTitleLabel.setText("Edit Showtime");
-        loadMovies();
-
-        for (int i = 0; i < movieComboBox.getItemCount(); i++) {
-            if (movieComboBox.getItemAt(i).getMovieId() == showtime.getMovieId()) {
-                movieComboBox.setSelectedIndex(i);
-                break;
-            }
-        }
-
-        auditoriumField.setText(String.valueOf(showtime.getAuditoriumId()));
-        startTimeField.setText(showtime.getStartTime().format(FORMATTER));
         errorLabel.setText("");
+        loadMovies();
+        loadAuditoriums();
+        selectMovie(showtime.getMovieId());
+        selectAuditorium(showtime.getAuditoriumId());
+ 
+        auditoriumComboBox.setEnabled(false);
+ 
+        setStartTime(showtime.getStartTime());
     }
-
+ 
     private void save() {
-
         Movie selectedMovie = (Movie) movieComboBox.getSelectedItem();
-        String auditoriumStr = auditoriumField.getText().trim();
-        String startTimeStr = startTimeField.getText().trim();
-
-        if (selectedMovie == null || auditoriumStr.isEmpty() || startTimeStr.isEmpty()) {
-            errorLabel.setText("All fields are required.");
+        Auditorium selectedAuditorium = (Auditorium) auditoriumComboBox.getSelectedItem();
+ 
+        if (selectedMovie == null || selectedAuditorium == null) {
+            errorLabel.setText("A movie & auditorium must be selected.");
             return;
         }
-
-        int auditoriumId;
+ 
         try {
-            auditoriumId = Integer.parseInt(auditoriumStr);
-        } catch (NumberFormatException e) {
-            errorLabel.setText("Auditorium ID must be a whole number.");
+            startTimeSpinner.commitEdit();
+        } catch (ParseException e) {
+            errorLabel.setText("Enter a valid date and time, or use the arrows to change it.");
             return;
         }
-
-        LocalDateTime startTime;
-        try {
-            startTime = LocalDateTime.parse(startTimeStr, FORMATTER);
-        } catch (DateTimeParseException e) {
-            errorLabel.setText("Invalid date format. Use yyyy-MM-dd HH:mm");
-            return;
-        }
-
+        LocalDateTime startTime = getStartTime();
+ 
         try {
             if (showtimeToEdit == null) {
-                showtimeService.addShowtime(
-                        selectedMovie.getMovieId(), auditoriumId, startTime);
+                showtimeService.addShowtime(selectedMovie.getMovieId(), selectedAuditorium.getAuditoriumId(), startTime);
+ 
+                JOptionPane.showMessageDialog(this, "Showtime saved. Customers can now view this showtime.",
+                        "Showtime Saved", JOptionPane.INFORMATION_MESSAGE);
             } else {
-                showtimeService.updateShowtime(
-                        showtimeToEdit.getShowtimeId(),
-                        selectedMovie.getMovieId(), auditoriumId, startTime);
+                showtimeService.updateShowtime(showtimeToEdit.getShowtimeId(),
+                        selectedMovie.getMovieId(), selectedAuditorium.getAuditoriumId(), startTime);
+ 
+                JOptionPane.showMessageDialog(this, "Showtime updated.", "Showtime Updated", JOptionPane.INFORMATION_MESSAGE);
             }
 
             adminDashboard.showShowtimeList();

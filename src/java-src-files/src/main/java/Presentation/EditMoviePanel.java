@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JOptionPane;
 
 import Movie.Movie;
 import Movie.MovieService;
@@ -125,12 +126,12 @@ public class EditMoviePanel extends JPanel {
         String rating = ratingField.getText().trim();
         String durationStr = durationField.getText().trim();
         String description = descriptionArea.getText().trim();
-
+ 
         if (title.isEmpty() || rating.isEmpty() || durationStr.isEmpty()) {
             errorLabel.setText("Title, rating, and duration must be entered.");
             return;
         }
-
+ 
         int duration;
         try {
             duration = Integer.parseInt(durationStr);
@@ -138,21 +139,33 @@ public class EditMoviePanel extends JPanel {
             errorLabel.setText("Duration must be a whole number.");
             return;
         }
-
+ 
         try {
             if (movieToEdit == null) {
-                movieService.addMovie(title, description, duration, rating);
+                int newMovieId = movieService.addMovie(title, description, duration, rating);
+ 
+                String[] options = {"Add Showtime", "Not Now"};
+                int choice = JOptionPane.showOptionDialog(this, "Movie saved.\n\nCustomers can only book once "
+                        + "a showtime has been added.\nWant to add a showtime now?", "Movie Saved", 
+                        JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, options, options[0]);
+ 
+                if (choice == 0) {
+                    adminDashboard.showAddShowtimeForm(newMovieId);
+                } else {
+                    adminDashboard.showMovieList();
+                }
+ 
             } else {
-                movieService.updateMovie(
-                        movieToEdit.getMovieId(), title, description,
-                        duration, rating);
+                movieService.updateMovie(movieToEdit.getMovieId(), title, description, duration, rating);
+ 
+                JOptionPane.showMessageDialog(this, "Movie updated.", "Movie Updated", JOptionPane.INFORMATION_MESSAGE);
+ 
+                adminDashboard.showMovieList();
             }
-
-            adminDashboard.showMovieList();
-
+            
         } catch (IllegalArgumentException e) {
             errorLabel.setText(e.getMessage());
-
+ 
         } catch (Exception e) {
             e.printStackTrace();
             errorLabel.setText("Unable to save movie. Please try again.");

@@ -21,18 +21,14 @@ public class MovieService {
         return movieDAO.getMovieById(movieId);
     }
  
-    public void addMovie(String title, String description,
-            int durationMinutes, String rating) throws SQLException {
- 
+    public int addMovie(String title, String description, int durationMinutes, String rating) throws SQLException {
         validateMovie(title, durationMinutes, rating);
 
         Movie movie = new Movie(0, title, description, durationMinutes, rating);
-        movieDAO.addMovie(movie);
+        return movieDAO.addMovie(movie);
     }
  
-    public void updateMovie(int movieId, String title, String description,
-            int durationMinutes, String rating) throws SQLException {
- 
+    public void updateMovie(int movieId, String title, String description, int durationMinutes, String rating) throws SQLException {
         validateMovie(title, durationMinutes, rating);
 
         Movie movie = new Movie(movieId, title, description, durationMinutes, rating);

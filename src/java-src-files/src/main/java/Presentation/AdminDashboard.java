@@ -327,15 +327,17 @@ public class AdminDashboard extends JPanel {
         try {
             movieService.deleteMovie(selected.getMovieId());
             loadMovies();
+        
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error deleting movie: " + e.getMessage());
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Unable to delete movie. Please try again.");
         }
     }
  
     private void cancelSelectedShowtime() {
         Showtime selected = getSelectedShowtime();
         if (selected == null) {
-            JOptionPane.showMessageDialog(this, "Please select a showtime to cancel.");
+            JOptionPane.showMessageDialog(this, "Select a showtime to cancel.");
             return;
         }
  
@@ -362,6 +364,11 @@ public class AdminDashboard extends JPanel {
         }
     }
  
+    public void showAddShowtimeForm(int movieId) {
+        addEditShowtimePanel.prepareForAdd(movieId);
+        contentLayout.show(contentPanel, "SHOWTIME_FORM");
+    }
+    
     public void showMovieList() {
         loadMovies();
         contentLayout.show(contentPanel, "MOVIE_LIST");

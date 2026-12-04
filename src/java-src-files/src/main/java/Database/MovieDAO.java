@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.sql.Statement;
 
 import Movie.Movie;
 
@@ -67,14 +68,14 @@ public class MovieDAO {
     return null;
 }
 
-    public void addMovie(Movie movie) throws SQLException {
+    public int addMovie(Movie movie) throws SQLException {
         String sql = """
                 INSERT INTO movie (title, description, duration_minutes, rating)
                 VALUES (?, ?, ?, ?)
                 """;
 
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             statement.setString(1, movie.getTitle());
             statement.setString(2, movie.getDescription());
@@ -82,6 +83,11 @@ public class MovieDAO {
             statement.setString(4, movie.getRating());
 
             statement.executeUpdate();
+            
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getInt(1);
+            }
         }
     }
 
