@@ -7,12 +7,17 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.text.ParseException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 
+import javax.swing.JFormattedTextField;
+import javax.swing.AbstractAction;
+import javax.swing.KeyStroke;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -83,8 +88,17 @@ public class EditShowtimePanel extends JPanel {
 
         gbc.gridx = 1; gbc.weightx = 1.0;
         startTimeSpinner = new JSpinner(new SpinnerDateModel());
-        startTimeSpinner.setEditor(
-                new JSpinner.DateEditor(startTimeSpinner, "MMM d, yyyy h:mm a"));
+        JSpinner.DateEditor editor = new JSpinner.DateEditor(startTimeSpinner, "MMM d, yyyy h:mm a");
+        startTimeSpinner.setEditor(editor);
+        
+        editor.getFormat().setLenient(false);
+        
+        editor.getTextField().setFocusLostBehavior(JFormattedTextField.PERSIST);
+        
+        editor.getTextField().getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "saveShowtime");
+        editor.getTextField().getActionMap().put("saveShowtime", new AbstractAction() {
+                public void actionPerformed(ActionEvent e) { save(); }
+            });
         startTimeSpinner.setPreferredSize(new Dimension(220, 28));
         add(startTimeSpinner, gbc);
  
